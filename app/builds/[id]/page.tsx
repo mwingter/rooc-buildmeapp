@@ -9,13 +9,14 @@ import { authOptions } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 export default async function BuildDetailPage({ params }: { params: { id: string } }) {
-  let build: Prisma.BuildGetPayload<{ include: { author: true; class: true; comments: { include: { author: true; replies: { include: { author: true } } } } } }> | null = null;
+  let build: Prisma.BuildGetPayload<{ include: { author: true; class: true; skillSelections: { include: { skill: { include: { evolution: true } } } }; comments: { include: { author: true; replies: { include: { author: true } } } } } }> | null = null;
   try {
     build = await prisma.build.findUnique({
       where: { id: params.id },
       include: {
         author: true,
         class: true,
+        skillSelections: { include: { skill: { include: { evolution: true } } } },
         comments: { include: { author: true, replies: { include: { author: true } } }, orderBy: { createdAt: "desc" } },
       },
     });
@@ -23,6 +24,7 @@ export default async function BuildDetailPage({ params }: { params: { id: string
   if (!build) notFound();
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
+  if (build.status === "DRAFT" && build.authorId !== userId) notFound();
   if (build.visibility !== "PUBLIC") {
     if (!userId) notFound();
     if (build.authorId !== userId) {
@@ -46,7 +48,10 @@ export default async function BuildDetailPage({ params }: { params: { id: string
     }
   }
   const attributes = build.attributes as unknown as Record<string, number>;
-  const skills = build.skills as unknown as { name: string; level: number }[];
+  const legacySkills = build.skills as unknown as { name: string; level: number }[];
+  const skills = build.skillSelections.length
+    ? build.skillSelections.map(({ skill, level }) => ({ id: skill.id, name: skill.name, level, evolution: skill.evolution.name, verificationStatus: skill.verificationStatus }))
+    : legacySkills.map((skill) => ({ ...skill, id: skill.name, evolution: "", verificationStatus: "PENDING" }));
   const equipment = build.equipment as unknown as { slot: string; name: string }[];
   const cards = build.cards as unknown as { slot: string; name: string }[];
   const content = build.content.map((item) => item === "PVE" ? "PvE" : item === "PVP" ? "PvP" : item);
@@ -57,10 +62,11 @@ export default async function BuildDetailPage({ params }: { params: { id: string
           <div>
             <p className="text-sm font-bold uppercase text-violet-700 dark:text-violet-300">{build.class.name} · {build.specialization}</p>
             <h1 className="mt-1 text-3xl font-black">{build.name}</h1>
-            <p className="mt-2 text-sm text-slate-500">por {build.author.gameNick ?? build.author.name ?? "Jogador"} · Patch {build.patchVersion}</p>
+            <p className="mt-2 text-sm text-slate-500">por {build.author.gameNick ?? build.author.name ?? "Jogador"} · Nv. {build.baseLevel} · Job {build.jobLevel} · {build.gameServer === "AMERICAS" ? "Américas" : "Ásia"} · Patch {build.patchVersion}</p>
           </div>
           {build.official && <span className="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-black text-amber-800 dark:bg-amber-950 dark:text-amber-300">◆ Build oficial da guilda</span>}
         </div>
+        {build.validationStatus !== "VALIDATED" && <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">Build não validada: dados oficiais do servidor, requisitos ou efeitos podem estar incompletos.</p>}
         <p className="mt-6 text-slate-700 dark:text-slate-300">{build.description}</p>
 
         <section className="mt-8">
@@ -75,7 +81,7 @@ export default async function BuildDetailPage({ params }: { params: { id: string
         <section className="mt-8 grid gap-6 md:grid-cols-2">
           <div>
             <h2 className="text-xl font-black">Skills</h2>
-            <ul className="mt-3 space-y-2">{skills.map((skill) => <li key={skill.name} className="flex justify-between rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800"><span>{skill.name}</span><strong>Nv. {skill.level}</strong></li>)}</ul>
+            <ul className="mt-3 space-y-2">{skills.map((skill) => <li key={skill.id} className="flex justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800"><span>{skill.evolution && <span className="mr-2 block text-[10px] font-bold uppercase text-slate-500">{skill.evolution}</span>}{skill.name}</span><strong className="shrink-0">Nv. {skill.level}</strong></li>)}</ul>
           </div>
           <div>
             <h2 className="text-xl font-black">Equipamentos</h2>

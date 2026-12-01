@@ -28,7 +28,8 @@ export default async function MyBuildsPage() {
             <p className="text-xs font-bold uppercase text-violet-700 dark:text-violet-300">{build.class.name} · {build.specialization}</p>
             <h2 className="mt-1 text-xl font-black"><Link href={`/builds/${build.id}`} className="hover:text-violet-700">{build.name}</Link></h2>
             <p className="mt-2 line-clamp-2 text-sm text-slate-500">{build.description}</p>
-            <div className="mt-4 flex items-center justify-between text-xs font-semibold text-slate-500"><span>{build.visibility === "PUBLIC" ? "Pública" : build.visibility === "PRIVATE" ? "Privada" : build.visibility === "FRIENDS" ? "Amigos" : "Guilda"}</span><span>{build._count.likes} curtidas · {build._count.comments} comentários</span></div>
+            <div className="mt-4 flex items-center justify-between text-xs font-semibold text-slate-500"><span>{build.status === "DRAFT" ? "Rascunho privado" : build.visibility === "PUBLIC" ? "Pública" : build.visibility === "PRIVATE" ? "Privada" : build.visibility === "FRIENDS" ? "Amigos" : "Guilda"}</span><span>{build._count.likes} curtidas · {build._count.comments} comentários</span></div>
+            <Link className="button-secondary mt-4 w-full" href={`/builds/create?id=${build.id}`}>Editar preset</Link>
           </article>)}
         </div>
       )}

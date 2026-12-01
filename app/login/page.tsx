@@ -1,4 +1,5 @@
 import { DiscordLoginButton } from "@/components/discord-login-button";
+import { MockLoginButton } from "@/components/mock-login-button";
 import { authOptions } from "@/lib/auth";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -26,6 +27,7 @@ export default async function LoginPage() {
           </>
         )}
         {process.env.ENABLE_MOCK_AUTH === "true" && <p className="mt-4 text-xs text-slate-500">Apenas o ambiente local pode habilitar o provedor de desenvolvimento.</p>}
+        {process.env.ENABLE_MOCK_AUTH === "true" && !session?.user && <MockLoginButton />}
       </div>
     </div>
   );

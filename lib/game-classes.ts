@@ -1,0 +1,171 @@
+export type GameClassDefinition = {
+  name: string;
+  slug: string;
+  family: string;
+  specializations: string[];
+  sourceUrl: string | null;
+  verificationStatus: "PENDING" | "SOURCE_REPORTED";
+  jobPath: string[];
+  skillPointCap?: number;
+};
+
+const roocClassGuide =
+  "https://www.bluestacks.com/blog/game-guides/ragnarok-origin-classic/rgoc-job-guide-en.html";
+
+export const gameClasses: GameClassDefinition[] = [
+  {
+    name: "Lord Knight",
+    slug: "lord-knight",
+    family: "Espadachim",
+    specializations: ["Spear", "Two-Hand Sword"],
+    sourceUrl: "https://roocdb.com/pt/classes/2102",
+    verificationStatus: "SOURCE_REPORTED",
+    jobPath: ["Espadachim", "Cavaleiro", "Lorde"],
+    skillPointCap: 40,
+  },
+  {
+    name: "Paladin",
+    slug: "paladin",
+    family: "Espadachim",
+    specializations: [],
+    sourceUrl: roocClassGuide,
+    verificationStatus: "SOURCE_REPORTED",
+    jobPath: ["Espadachim", "Templário", "Paladino"],
+  },
+  {
+    name: "High Priest",
+    slug: "high-priest",
+    family: "Noviço",
+    specializations: ["Full Support", "Melee", "Magic"],
+    sourceUrl: "https://roocdb.com/pt/classes/3102",
+    verificationStatus: "SOURCE_REPORTED",
+    jobPath: ["Noviço", "Sacerdote", "Sumo Sacerdote"],
+    skillPointCap: 40,
+  },
+  {
+    name: "Champion",
+    slug: "champion",
+    family: "Noviço",
+    specializations: [],
+    sourceUrl: roocClassGuide,
+    verificationStatus: "SOURCE_REPORTED",
+    jobPath: ["Noviço", "Monge", "Campeão"],
+  },
+  {
+    name: "High Wizard",
+    slug: "high-wizard",
+    family: "Mago",
+    specializations: [],
+    sourceUrl: roocClassGuide,
+    verificationStatus: "SOURCE_REPORTED",
+    jobPath: ["Mago", "Bruxo", "Arquimago"],
+  },
+  {
+    name: "Professor",
+    slug: "professor",
+    family: "Mago",
+    specializations: [],
+    sourceUrl: roocClassGuide,
+    verificationStatus: "SOURCE_REPORTED",
+    jobPath: ["Mago", "Sábio", "Professor"],
+  },
+  {
+    name: "Assassin Cross",
+    slug: "assassin-cross",
+    family: "Gatuno",
+    specializations: ["Katar", "Dagger"],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Gatuno", "Mercenário", "Algoz"],
+  },
+  {
+    name: "Stalker",
+    slug: "stalker",
+    family: "Gatuno",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Gatuno", "Arruaceiro", "Desordeiro"],
+  },
+  {
+    name: "Mastersmith",
+    slug: "mastersmith",
+    family: "Mercador",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Mercador", "Ferreiro", "Mestre-Ferreiro"],
+  },
+  {
+    name: "Biochemist",
+    slug: "biochemist",
+    family: "Mercador",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Mercador", "Alquimista", "Criador"],
+  },
+  {
+    name: "Sniper",
+    slug: "sniper",
+    family: "Arqueiro",
+    specializations: ["Bow"],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Arqueiro", "Caçador", "Atirador de Elite"],
+  },
+  {
+    name: "Minstrel",
+    slug: "minstrel",
+    family: "Arqueiro",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Arqueiro", "Bardo", "Menestrel"],
+  },
+  {
+    name: "Gypsy",
+    slug: "gypsy",
+    family: "Arqueiro",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Arqueiro", "Odalisca", "Cigana"],
+  },
+  {
+    name: "Gunslinger",
+    slug: "gunslinger",
+    family: "Armeiro",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Gunslinger"],
+  },
+  {
+    name: "Sentry",
+    slug: "sentry",
+    family: "Armeiro",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Gunslinger", "Sentry"],
+  },
+  {
+    name: "Rebellion",
+    slug: "rebellion",
+    family: "Armeiro",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Gunslinger", "Sentry", "Rebellion"],
+  },
+  {
+    name: "Summoner",
+    slug: "summoner",
+    family: "Aprendiz",
+    specializations: [],
+    sourceUrl: null,
+    verificationStatus: "PENDING",
+    jobPath: ["Aprendiz", "Aprendiz de Invocador", "Invocador"],
+  },
+];

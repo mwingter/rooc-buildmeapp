@@ -6,6 +6,34 @@ test("creates, saves, resumes, and publishes a build with skill selections", asy
   await page.getByRole("button", { name: "Entrar como jogador de desenvolvimento" }).click();
   await page.waitForURL("**/builds/create");
   await expect(page.getByRole("heading", { name: "Criar novo preset" })).toBeVisible();
+  await expect(page.getByLabel("Classe").locator("option")).toHaveCount(17);
+  const classTree = await page.request.get("/api/catalog/skills?className=Paladin");
+  expect(classTree.ok()).toBe(true);
+  expect((await classTree.json()).evolutions.map((evolution: { name: string }) => evolution.name)).toEqual([
+    "Espadachim",
+    "Templário",
+    "Paladino",
+  ]);
+  const alternateClassBuild = await page.request.post("/api/builds", {
+    data: {
+      name: `Paladin E2E ${testInfo.project.name} ${Date.now()}`,
+      description: "Confirma que o catálogo de produção inclui as classes alternativas.",
+      className: "Paladin",
+      specialization: "Shield",
+      role: "Tank",
+      content: ["PvE"],
+      patchVersion: "2026.11",
+      visibility: "PRIVATE",
+      attributes: { vit: 1 },
+      skills: [],
+      skillSelections: [],
+      equipment: [],
+      cards: [],
+      draft: true,
+    },
+  });
+  expect(alternateClassBuild.status()).toBe(201);
+
   const incompatibleSkill = await page.request.post("/api/builds", {
     data: {
       name: "Invalid class skill",
@@ -57,4 +85,27 @@ test("creates, saves, resumes, and publishes a build with skill selections", asy
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Publicar preset" }).click();
   await expect(page.getByRole("status")).toContainText("Preset publicado");
+});
+
+test("shows a recoverable message when the save request cannot reach the server", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.route("**/api/builds", async (route) => {
+    if (route.request().method() === "POST") {
+      await route.abort("failed");
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Entrar como jogador de desenvolvimento" }).click();
+  await page.waitForURL("**/builds/create");
+  await page.getByLabel("Nome do preset").fill("Build de teste de conexão");
+  await page.getByLabel("Descrição").fill("Simula uma indisponibilidade da API ao salvar.");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Salvar rascunho" }).click();
+  await expect(page.locator("p[role='alert']")).toContainText("Falha de conexão ao salvar");
+  expect(pageErrors).toHaveLength(0);
 });

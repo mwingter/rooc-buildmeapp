@@ -86,7 +86,9 @@ O catálogo não usa scraping, dumps de cliente/servidor ou APIs privadas. A pes
 
 O seed inclui apenas nomes/níveis máximos de skills reportados nas páginas públicas do ROOCDB para Espadachim, Cavaleiro, Lorde e Sumo Sacerdote, e o limite de 40 pontos por tier exibido no simulador. Esses dados têm status `SOURCE_REPORTED`, não `VERIFIED`: a compatibilidade precisa ser confirmada por servidor/versão antes de validar uma build. Requisitos, efeitos por nível e IDs oficiais de skills ainda não foram carregados; por isso não são inventados, não aparecem como fatos e builds recebem status não validado. A listagem do ROOC Companion (282 cartas) e os demais catálogos foram referenciados, mas não copiados para o banco.
 
-O esquema separa fontes, evoluções, skills, requisitos, efeitos, seleções de skill por ID e assets. Imagens não licenciadas ou sem atribuição/status não são servidas: a interface mostra “ícone pendente”. O texto de sobre do ROOCDB declara que o projeto não é afiliado à Gravity e que marcas, arte e dados pertencem aos respectivos donos. Não distribuímos imagens do jogo nem copiamos a tela exata; a interface é original e inspirada nos fluxos de configuração.
+O seletor agora lista 17 classes/job targets e organiza os caminhos de evolução conhecidos por família. Isso não significa que todas as classes, skills ou regras estejam completas: as árvores detalhadas disponíveis continuam limitadas a Lord Knight e High Priest; outros caminhos permanecem sem skills jogáveis até validação por versão/região.
+
+O esquema separa fontes, evoluções, skills, requisitos, efeitos, seleções de skill por ID e assets. A migração instala o catálogo de classes/job paths para que builds possam ser salvas em instalações de produção sem executar seeds de demonstração. O catálogo de skills detalhado ainda é preenchido pelo seed curado. Imagens não licenciadas ou sem atribuição/status não são servidas: a interface mostra “ícone pendente”. O texto de sobre do ROOCDB declara que o projeto não é afiliado à Gravity e que marcas, arte e dados pertencem aos respectivos donos. Não distribuímos imagens do jogo nem copiamos a tela exata; a interface é original e inspirada nos fluxos de configuração.
 
 **Fase atual:** identidade do preset, atribuições numéricas informativas, árvore de skills por evolução, pontos por tier conforme a referência pública, rascunho privado, edição e exibição das skills selecionadas. **Pendências:** fórmula/orçamento de atributos ROOC, requisitos e efeitos por nível confirmados para Américas, ícones autorizados e catálogos funcionais de equipamentos/refinos, cartas, encantamentos, plumas/estátuas, Astrocore, medalhas, pets, montarias e Armamento Divino. Até a fonte de dados regional e o licenciamento estarem confirmados, essas categorias são explicitamente marcadas como pendentes.
 
@@ -134,8 +136,8 @@ O projeto é um runtime Next.js com APIs server-side e não usa mais exportaçã
    - `DISCORD_CLIENT_ID`
    - `DISCORD_CLIENT_SECRET`
    - `ENABLE_MOCK_AUTH=false`
-6. Execute as migrações com `npm run db:migrate`, ou configure o banco durante o provisioning.
-7. Não execute `db:seed` em produção: ele é destinado apenas a demonstração local.
+6. Execute `npm run db:deploy` para aplicar migrações em produção antes de liberar o deploy.
+7. Para habilitar as árvores curadas de Lord Knight e High Priest, execute `npm run db:seed` após as migrações. O seed é idempotente e não cria usuários nem builds fictícias.
 
 O provider de credenciais mockado só pode ser habilitado com
 `ENABLE_MOCK_AUTH=true` fora de `NODE_ENV=production`.

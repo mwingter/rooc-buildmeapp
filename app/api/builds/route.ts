@@ -30,11 +30,22 @@ export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   if (isRateLimited(`build:${session.user.id}`, 10, 60_000)) return NextResponse.json({ error: "Muitas tentativas" }, { status: 429 });
-  const parsed = buildSchema.safeParse(await request.json());
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Corpo da solicitação inválido" }, { status: 400 });
+  }
+  const parsed = buildSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   try {
     const gameClass = await prisma.gameClass.findFirst({ where: { name: parsed.data.className } });
-    if (!gameClass) return NextResponse.json({ error: "Classe inválida" }, { status: 400 });
+    if (!gameClass) {
+      return NextResponse.json(
+        { error: "Classe não encontrada no catálogo. Atualize as migrações e tente novamente." },
+        { status: 400 },
+      );
+    }
     const selectedSkills = parsed.data.skillSelections ?? [];
     const catalog = await getClassSkillRules(gameClass.id);
     const skillError = validateSkillSelections(selectedSkills, catalog.rules);
@@ -84,7 +95,8 @@ export async function POST(request: NextRequest) {
       return created;
     });
     return NextResponse.json(build, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error("Build creation failed", error);
     return NextResponse.json({ error: "Não foi possível salvar a build" }, { status: 500 });
   }
 }

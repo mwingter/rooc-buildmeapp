@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { gameClasses } from "../lib/game-classes";
 import { roocClassTrees, roocSources } from "./rooc-sourced-skills";
 
 const prisma = new PrismaClient();
@@ -7,31 +8,22 @@ async function main() {
   for (const source of roocSources) {
     await prisma.gameDataSource.upsert({
       where: { id: source.id },
-      update: { name: source.name, url: source.url, dataUseNote: source.dataUseNote, checkedAt: new Date() },
+      update: {},
       create: { ...source, checkedAt: new Date() },
     });
   }
 
-  const classes = [
-    { name: "Lord Knight", slug: "lord-knight", specializations: ["Spear", "Two-Hand Sword"], sourceUrl: "https://roocdb.com/pt/classes/2102" },
-    { name: "High Priest", slug: "high-priest", specializations: ["Full Support", "Melee", "Magic"], sourceUrl: "https://roocdb.com/pt/classes/3102" },
-    { name: "Sniper", slug: "sniper", specializations: ["Bow", "Gunslinger"], sourceUrl: null },
-  ];
-
-  for (const gameClass of classes) {
+  for (const gameClass of gameClasses) {
     await prisma.gameClass.upsert({
       where: { slug: gameClass.slug },
-      update: {
+      update: {},
+      create: {
         name: gameClass.name,
+        slug: gameClass.slug,
         specializations: gameClass.specializations,
         sourceUrl: gameClass.sourceUrl,
-        verificationStatus: gameClass.sourceUrl ? "SOURCE_REPORTED" : "PENDING",
-        license: "Dados textuais atribuídos à fonte; nenhum asset do jogo incluído.",
-      },
-      create: {
-        ...gameClass,
-        verificationStatus: gameClass.sourceUrl ? "SOURCE_REPORTED" : "PENDING",
-        license: "Dados textuais atribuídos à fonte; nenhum asset do jogo incluído.",
+        verificationStatus: gameClass.verificationStatus,
+        license: "Dados textuais reportados; compatibilidade regional e assets ainda não confirmados.",
       },
     });
   }
@@ -42,12 +34,7 @@ async function main() {
       const { skills, ...evolution } = evolutionData;
       const record = await prisma.gameClassEvolution.upsert({
         where: { gameClassId_tier: { gameClassId: gameClass.id, tier: evolution.tier } },
-        update: {
-          name: evolution.name,
-          skillPointCap: evolution.skillPointCap,
-          sourceId: evolution.sourceId,
-          verificationStatus: evolution.verificationStatus,
-        },
+        update: {},
         create: {
           ...evolution,
           gameClassId: gameClass.id,
@@ -58,14 +45,7 @@ async function main() {
         const slug = `${tree.classSlug}:${skillSlug}`;
         const skill = await prisma.gameSkill.upsert({
           where: { slug },
-          update: {
-            evolutionId: record.id,
-            name,
-            maxLevel,
-            sortOrder: order,
-            sourceId: evolution.sourceId,
-            verificationStatus: "SOURCE_REPORTED",
-          },
+          update: {},
           create: {
             id: `skill-${slug}`,
             evolutionId: record.id,
@@ -80,7 +60,7 @@ async function main() {
 
         await prisma.gameAsset.upsert({
           where: { skillId: skill.id },
-          update: { sourceId: evolution.sourceId, placeholder: true, assetUrl: null, licenseStatus: "PENDING" },
+          update: {},
           create: {
             id: `asset-${skill.id}`,
             skillId: skill.id,

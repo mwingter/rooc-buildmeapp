@@ -13,6 +13,40 @@ enum GuildRequestStatus {
   REJECTED
 }
 
+enum GameServer {
+  AMERICAS
+  ASIA
+}
+
+enum DataVerificationStatus {
+  PENDING
+  SOURCE_REPORTED
+  VERIFIED
+}
+
+enum AssetLicenseStatus {
+  PENDING
+  LICENSED
+  RESTRICTED
+}
+
+enum ClassEvolutionTier {
+  FIRST_JOB
+  SECOND_JOB
+  TRANS_SECOND_JOB
+}
+
+enum BuildValidationStatus {
+  UNVALIDATED
+  VALIDATED
+  INVALID
+}
+
+enum BuildStatus {
+  DRAFT
+  PUBLISHED
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -181,6 +215,13 @@ model Build {
   class                GameClass             @relation(fields: [classId], references: [id])
   specialization       String
   role                 String
+  gameServer           GameServer            @default(AMERICAS)
+  baseLevel            Int                   @default(1)
+  jobLevel             Int                   @default(1)
+  validationStatus     BuildValidationStatus @default(UNVALIDATED)
+  status               BuildStatus           @default(PUBLISHED)
+  gameVersionId        String?
+  gameVersion          GameVersion?          @relation(fields: [gameVersionId], references: [id], onDelete: SetNull)
   content              BuildContent[]
   patchVersion         String
   visibility           BuildVisibility       @default(PUBLIC)
@@ -197,6 +238,7 @@ model Build {
   comments             Comment[]
   reports              Report[]
   versions             BuildVersion[]
+  skillSelections      BuildSkill[]
   guildRecommendations GuildRecommendation[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
@@ -297,24 +339,169 @@ model AuditLog {
 }
 
 model GameClass {
-  id              String   @id @default(cuid())
-  name            String   @unique
-  slug            String   @unique
-  specializations String[]
-  iconUrl         String?
-  license         String?
-  builds          Build[]
+  id                 String                 @id @default(cuid())
+  name               String                 @unique
+  slug               String                 @unique
+  specializations    String[]
+  iconUrl            String?
+  license            String?
+  gameServer         GameServer             @default(AMERICAS)
+  sourceUrl          String?
+  verificationStatus DataVerificationStatus @default(PENDING)
+  evolutions         GameClassEvolution[]
+  builds             Build[]
+}
+
+model GameDataSource {
+  id           String               @id @default(cuid())
+  name         String
+  url          String               @unique
+  dataUseNote  String?              @db.Text
+  checkedAt    DateTime?
+  evolutions   GameClassEvolution[]
+  skills       GameSkill[]
+  requirements SkillRequirement[]
+  effects      SkillEffect[]
+  assets       GameAsset[]
+  versions     GameVersion[]
+  createdAt    DateTime             @default(now())
+}
+
+model GameVersion {
+  id                 String                 @id @default(cuid())
+  code               String
+  server             GameServer
+  releasedAt         DateTime?
+  sourceId           String?
+  source             GameDataSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  verificationStatus DataVerificationStatus @default(PENDING)
+  notes              String?                @db.Text
+  builds             Build[]
+  evolutions         GameClassEvolution[]
+  skills             GameSkill[]
+  catalogItems       CatalogItem[]
+  createdAt          DateTime               @default(now())
+
+  @@unique([code, server])
+}
+
+model GameClassEvolution {
+  id                 String                 @id @default(cuid())
+  gameClassId        String
+  gameClass          GameClass              @relation(fields: [gameClassId], references: [id], onDelete: Cascade)
+  tier               ClassEvolutionTier
+  name               String
+  maxJobLevel        Int?
+  skillPointCap      Int?
+  sourceId           String?
+  source             GameDataSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  gameVersionId      String?
+  gameVersion        GameVersion?           @relation(fields: [gameVersionId], references: [id], onDelete: SetNull)
+  verificationStatus DataVerificationStatus @default(PENDING)
+  skills             GameSkill[]
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@unique([gameClassId, tier])
+  @@index([verificationStatus, tier])
+}
+
+model GameSkill {
+  id                   String                 @id @default(cuid())
+  evolutionId          String
+  evolution            GameClassEvolution     @relation(fields: [evolutionId], references: [id], onDelete: Cascade)
+  slug                 String                 @unique
+  name                 String
+  description          String?                @db.Text
+  maxLevel             Int
+  sortOrder            Int                    @default(0)
+  sourceId             String?
+  source               GameDataSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  gameVersionId        String?
+  gameVersion          GameVersion?           @relation(fields: [gameVersionId], references: [id], onDelete: SetNull)
+  verificationStatus   DataVerificationStatus @default(PENDING)
+  requirementsVerified Boolean                @default(false)
+  effectsVerified      Boolean                @default(false)
+  requirements         SkillRequirement[]     @relation("skillRequirements")
+  requiredBy           SkillRequirement[]     @relation("requiredSkill")
+  effects              SkillEffect[]
+  asset                GameAsset?
+  buildSelections      BuildSkill[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+
+  @@index([evolutionId, sortOrder])
+  @@index([verificationStatus])
+}
+
+model SkillRequirement {
+  id                 String                 @id @default(cuid())
+  skillId            String
+  skill              GameSkill              @relation("skillRequirements", fields: [skillId], references: [id], onDelete: Cascade)
+  requiredSkillId    String
+  requiredSkill      GameSkill              @relation("requiredSkill", fields: [requiredSkillId], references: [id], onDelete: Cascade)
+  requiredLevel      Int
+  sourceId           String?
+  source             GameDataSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  verificationStatus DataVerificationStatus @default(PENDING)
+
+  @@unique([skillId, requiredSkillId])
+}
+
+model SkillEffect {
+  id                 String                 @id @default(cuid())
+  skillId            String
+  skill              GameSkill              @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  level              Int
+  description        String                 @db.Text
+  sourceId           String?
+  source             GameDataSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  verificationStatus DataVerificationStatus @default(PENDING)
+
+  @@unique([skillId, level])
+}
+
+model GameAsset {
+  id                 String                 @id @default(cuid())
+  skillId            String?                @unique
+  skill              GameSkill?             @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  sourceId           String?
+  source             GameDataSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  assetUrl           String?
+  sourceUrl          String?
+  license            String?
+  licenseStatus      AssetLicenseStatus     @default(PENDING)
+  verificationStatus DataVerificationStatus @default(PENDING)
+  placeholder        Boolean                @default(true)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+}
+
+model BuildSkill {
+  buildId String
+  skillId String
+  level   Int
+  build   Build     @relation(fields: [buildId], references: [id], onDelete: Cascade)
+  skill   GameSkill @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([buildId, skillId])
+  @@index([skillId])
 }
 
 model CatalogItem {
-  id          String  @id @default(cuid())
-  type        String
-  name        String
-  slug        String
-  description String? @db.Text
-  iconUrl     String?
-  metadata    Json?
-  license     String?
+  id                 String                 @id @default(cuid())
+  type               String
+  name               String
+  slug               String
+  description        String?                @db.Text
+  iconUrl            String?
+  metadata           Json?
+  license            String?
+  gameServer         GameServer             @default(AMERICAS)
+  gameVersionId      String?
+  gameVersion        GameVersion?           @relation(fields: [gameVersionId], references: [id], onDelete: SetNull)
+  sourceUrl          String?
+  verificationStatus DataVerificationStatus @default(PENDING)
 
   @@unique([type, slug])
 }

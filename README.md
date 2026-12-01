@@ -8,13 +8,13 @@ O projeto usa Next.js App Router, TypeScript, Tailwind CSS, Prisma, PostgreSQL e
 - Interface responsiva com temas claro/escuro.
 - Catálogo público de builds, filtros por classe, conteúdo e criador.
 - Páginas detalhadas com atributos, skills, equipamentos e cartas.
-- Editor de build em etapas com preview antes da publicação.
+- Editor de build com rascunho local/privado, edição, níveis base/job e árvore de skills consultada no catálogo mestre.
 - Perfis com associação direta do nick do personagem no jogo.
 - Discord OAuth2 real em produção e provedor mock local.
 - APIs tipadas com Zod para builds, comentários, amizade, perfil e administração.
 - Privacidade por build (`PUBLIC`, `PRIVATE`, `FRIENDS`, `GUILD`).
 - Modelos para favoritos, curtidas, clones, versões, notificações, denúncias e auditoria.
-- Catálogo curado com metadados de licença e sem assets extraídos do jogo.
+- Catálogo mestre versionável com fontes, servidor, status de verificação, requisitos/efeitos de skills e licenciamento de assets.
 - Testes Vitest e fluxo E2E Playwright para a navegação principal.
 
 ## Início rápido
@@ -75,12 +75,20 @@ As APIs de login, comentários e amizade possuem rate limiting em memória.
 Para múltiplas instâncias ou produção, substitua por Redis. CSRF é coberto pelas
 proteções de sessão do Auth.js. Logs de auditoria existem para ações administrativas.
 
-## Dados e assets
+## Dados, editor e status de verificação
 
-O catálogo é curado localmente; não há scraping nem acesso ao cliente/servidor do jogo.
-Cada item de catálogo pode conter `iconUrl` e `license`.
-Nenhum arquivo de arte do jogo é distribuído neste repositório.
-Arquivos licenciados podem ser enviados posteriormente a um armazenamento S3 compatível.
+O catálogo não usa scraping, dumps de cliente/servidor ou APIs privadas. A pesquisa inicial consultou:
+
+- [ROOCDB — classes](https://roocdb.com/pt/classes), [simulador de skills](https://roocdb.com/pt/classes/simulador) e páginas de classe Espadachim, Cavaleiro, Lorde e Sumo Sacerdote.
+- [ROOCDB — novo guia de build](https://roocdb.com/pt/tools/build-guides/new), [equipamentos](https://roocdb.com/pt/equipamentos), [cartas](https://roocdb.com/pt/cartas), [plumas/estátuas](https://roocdb.com/pt/plumas/estatuas) e [Ymir Astrocore](https://roocdb.com/pt/astrocore).
+- [ROOC Companion — cartas](https://rooccompanion.com/pt/cards/), cuja página reporta 282 registros.
+- [BlueStacks — guia ROOC](https://www.bluestacks.com/pt-br/blog/game-guides/ragnarok-origin-classic/rgoc-best-builds-guide-ptbr.html), usado somente como contexto editorial para especializações, não como fonte de regras.
+
+O seed inclui apenas nomes/níveis máximos de skills reportados nas páginas públicas do ROOCDB para Espadachim, Cavaleiro, Lorde e Sumo Sacerdote, e o limite de 40 pontos por tier exibido no simulador. Esses dados têm status `SOURCE_REPORTED`, não `VERIFIED`: a compatibilidade precisa ser confirmada por servidor/versão antes de validar uma build. Requisitos, efeitos por nível e IDs oficiais de skills ainda não foram carregados; por isso não são inventados, não aparecem como fatos e builds recebem status não validado. A listagem do ROOC Companion (282 cartas) e os demais catálogos foram referenciados, mas não copiados para o banco.
+
+O esquema separa fontes, evoluções, skills, requisitos, efeitos, seleções de skill por ID e assets. Imagens não licenciadas ou sem atribuição/status não são servidas: a interface mostra “ícone pendente”. O texto de sobre do ROOCDB declara que o projeto não é afiliado à Gravity e que marcas, arte e dados pertencem aos respectivos donos. Não distribuímos imagens do jogo nem copiamos a tela exata; a interface é original e inspirada nos fluxos de configuração.
+
+**Fase atual:** identidade do preset, atribuições numéricas informativas, árvore de skills por evolução, pontos por tier conforme a referência pública, rascunho privado, edição e exibição das skills selecionadas. **Pendências:** fórmula/orçamento de atributos ROOC, requisitos e efeitos por nível confirmados para Américas, ícones autorizados e catálogos funcionais de equipamentos/refinos, cartas, encantamentos, plumas/estátuas, Astrocore, medalhas, pets, montarias e Armamento Divino. Até a fonte de dados regional e o licenciamento estarem confirmados, essas categorias são explicitamente marcadas como pendentes.
 
 ## Integração oficial futura
 
@@ -88,7 +96,7 @@ Arquivos licenciados podem ser enviados posteriormente a um armazenamento S3 com
 Permanece com implementação local até uma API oficial existir.
 Quando disponível, a implementação pode obter personagens, inventário e equipamentos
 por nick, desde que esse endpoint seja público, licenciado e aprovado pelo fornecedor.
-A verificação do nick não coleta senha e continua usando um código temporário.
+A associação do nick do jogo é declarada pelo usuário e não requer senha nem verificação na conta do jogo.
 
 ## Scripts
 

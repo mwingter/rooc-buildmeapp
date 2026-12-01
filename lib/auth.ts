@@ -30,10 +30,12 @@ export const authOptions: NextAuthOptions = {
             credentials: { name: { label: "Name", type: "text" } },
             async authorize(credentials) {
               const name = credentials?.name?.trim() || "Jogador Demo";
-              return (
-                (await prisma.user.findFirst({ where: { name } })) ??
-                prisma.user.create({ data: { name, email: `${name.replace(/\\W/g, "").toLowerCase()}@mock.local` } })
-              );
+              const identity = name.toLowerCase().replace(/[^a-z0-9]/g, "") || "demo";
+              return prisma.user.upsert({
+                where: { email: `${identity}@mock.local` },
+                update: { name },
+                create: { name, email: `${identity}@mock.local` },
+              });
             },
           }),
         ]

@@ -72,45 +72,82 @@ export default function CreateBuildPage() {
 
   async function publish(draft = false) {
     setStatus("loading");
-    const response = await fetch(buildId ? `/api/builds/${buildId}` : "/api/builds", {
-      method: buildId ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: form.name, description: form.description, className: form.className, specialization: form.specialization,
-        role: form.role, content: form.content, patchVersion: form.patchVersion, visibility: form.visibility,
-        baseLevel: form.baseLevel, jobLevel: form.jobLevel, gameServer: form.gameServer, draft,
-        attributes: { str: form.str, agi: form.agi, vit: form.vit, int: form.int, dex: form.dex, luk: form.luk },
-        skills: [],
-        skillSelections: Object.entries(skillLevels)
-          .filter(([, level]) => level > 0)
-          .map(([skillId, level]) => ({ skillId, level })),
-        equipment: [],
-        cards: [],
-        runes: {},
-        astrocore: {},
-        mechanics: {},
-      }),
-    });
-    if (response.ok) {
-      const savedBuild = await response.json() as { id: string };
-      setBuildId(savedBuild.id);
-      localStorage.removeItem("rooc-build-draft");
-      setStatus(draft ? "draft-success" : "success");
-      return;
+    try {
+      const response = await fetch(buildId ? `/api/builds/${buildId}` : "/api/builds", {
+        method: buildId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name, description: form.description, className: form.className, specialization: form.specialization,
+          role: form.role, content: form.content, patchVersion: form.patchVersion, visibility: form.visibility,
+          baseLevel: form.baseLevel, jobLevel: form.jobLevel, gameServer: form.gameServer, draft,
+          attributes: { str: form.str, agi: form.agi, vit: form.vit, int: form.int, dex: form.dex, luk: form.luk },
+          skills: [],
+          skillSelections: Object.entries(skillLevels)
+            .filter(([, level]) => level > 0)
+            .map(([skillId, level]) => ({ skillId, level })),
+          equipment: [],
+          cards: [],
+          runes: {},
+          astrocore: {},
+          mechanics: {},
+        }),
+      });
+      if (response.ok) {
+        const savedBuild = await response.json() as { id: string };
+        setBuildId(savedBuild.id);
+        localStorage.removeItem("rooc-build-draft");
+        setStatus(draft ? "draft-success" : "success");
+        return;
+      }
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      setStatus(result?.error ?? "Não foi possível salvar. Verifique os campos e sua conexão.");
+    } catch (error) {
+      console.error("Failed to save build preset", error);
+      setStatus("Não foi possível conectar ao servidor. O salvamento não foi confirmado; tente novamente.");
     }
-    const result = await response.json().catch(() => null) as { error?: string } | null;
-    setStatus(result?.error ?? "Não foi possível salvar. Verifique os campos e sua conexão.");
   }
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-6">
-        <p className="text-sm font-bold text-violet-700 dark:text-violet-300">Editor de build</p>
-        <h1 className="text-3xl font-black">{buildId ? "Editar preset" : "Criar novo preset"}</h1>
-        <p className="mt-2 text-sm text-slate-500">Organize sua build como no menu de presets do jogo: cada categoria pode ser configurada e revisada separadamente.</p>
+      <div className="mb-5 overflow-hidden rounded-2xl border border-slate-700 bg-[#101a2d] text-white shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#182d52] via-[#174a72] to-[#1d7890] px-5 py-4">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.22em] text-cyan-200">Ragnarok Origin Classic · simulador de preset</p>
+            <h1 className="mt-1 text-2xl font-black">{buildId ? "Editar preset" : "Criar novo preset"}</h1>
+          </div>
+          <div className="rounded-xl border border-white/15 bg-black/20 px-4 py-2 text-right">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-blue-100/70">Classe selecionada</p>
+            <p className="font-black">{form.className}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 divide-x divide-white/10 bg-black/20 sm:grid-cols-6">
+          {(["str", "agi", "vit", "int", "dex", "luk"] as const).map((attribute) => (
+            <div className="px-3 py-2 text-center" key={attribute}>
+              <p className="text-[9px] font-black uppercase tracking-wider text-blue-100/60">{attribute}</p>
+              <p className="text-sm font-black text-cyan-100">{form[attribute]}</p>
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="mb-6 flex gap-2" aria-label="Etapas">
-        {[1, 2, 3, 4].map((number) => <button key={number} type="button" onClick={() => setStep(number)} className={`h-2 flex-1 rounded-full ${step >= number ? "bg-violet-700" : "bg-slate-200 dark:bg-slate-800"}`} aria-label={`Ir para etapa ${number}`} />)}
+      <nav className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Etapas da configuração">
+        {["Personagem", "Atributos", "Habilidades", "Publicar"].map((label, index) => {
+          const number = index + 1;
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setStep(number)}
+              className={`rounded-xl border px-3 py-3 text-left transition ${step === number ? "border-cyan-300 bg-[#173b5a] text-white shadow-lg shadow-cyan-950/30" : step > number ? "border-emerald-700/50 bg-emerald-950/30 text-emerald-100" : "border-slate-300 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"}`}
+              aria-current={step === number ? "step" : undefined}
+            >
+              <span className="block text-[10px] font-black uppercase tracking-wider opacity-70">Etapa {number}</span>
+              <span className="mt-0.5 block text-sm font-black">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <div className="mb-5 text-sm text-slate-500">
+        Defina o personagem, distribua habilidades e salve ou compartilhe o preset. Campos sem regras ou catálogo confirmado ficam identificados como pendentes.
       </div>
       <div className="card p-5 sm:p-8">
         {step === 1 && (
@@ -119,7 +156,7 @@ export default function CreateBuildPage() {
             <div><label className="label" htmlFor="name">Nome do preset</label><input className="input" id="name" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: Falcon Hunter PvE" /></div>
             <div><label className="label" htmlFor="description">Descrição</label><textarea className="input h-28 resize-none py-3" id="description" value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Explique o objetivo e o estilo da build..." /></div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div><label className="label" htmlFor="className">Classe</label><select className="input" id="className" value={form.className} onChange={(e) => { set("className", e.target.value); setSkillLevels({}); }}>{classes.map((item) => <option key={item.slug}>{item.name}</option>)}</select></div>
+              <div><label className="label" htmlFor="className">Classe</label><select className="input" id="className" value={form.className} onChange={(e) => { const selectedClass = classes.find((item) => item.name === e.target.value); setForm((current) => ({ ...current, className: e.target.value, specialization: selectedClass?.specializations[0] ?? current.specialization })); setSkillLevels({}); }}>{classes.map((item) => <option key={item.slug}>{item.name}</option>)}</select></div>
               <div><label className="label" htmlFor="specialization">Especialização</label><input className="input" id="specialization" value={form.specialization} onChange={(e) => set("specialization", e.target.value)} /></div>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -147,7 +184,7 @@ export default function CreateBuildPage() {
               <h2 className="text-xl font-black">3. Preset detalhado</h2>
               <p className="mt-1 text-sm text-slate-500">Escolha uma skill no catálogo. As demais áreas aparecem como pendentes até terem dados ROOC verificáveis.</p>
             </div>
-            <PresetEditor skillLevels={skillLevels} onSkillLevelsChange={setSkillLevels} className={form.className} />
+            <PresetEditor skillLevels={skillLevels} onSkillLevelsChange={setSkillLevels} className={form.className} gameServer={form.gameServer === "ASIA" ? "ASIA" : "AMERICAS"} />
           </section>
         )}
         {step === 4 && (

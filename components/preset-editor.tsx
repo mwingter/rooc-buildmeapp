@@ -29,10 +29,12 @@ export function PresetEditor({
   skillLevels,
   onSkillLevelsChange,
   className,
+  gameServer,
 }: {
   skillLevels: Record<string, number>;
   onSkillLevelsChange: (value: Record<string, number>) => void;
   className: string;
+  gameServer: "AMERICAS" | "ASIA";
 }) {
   const [active, setActive] = useState("skills");
   const category = categories.find((item) => item.id === active) ?? categories[0];
@@ -71,7 +73,7 @@ export function PresetEditor({
         </nav>
         <section className="min-w-0 p-4 sm:p-5" aria-labelledby={`preset-${active}`}>
           {active === "skills" ? (
-            <SkillTreeEditor value={skillLevels} onChange={onSkillLevelsChange} className={className} />
+            <SkillTreeEditor value={skillLevels} onChange={onSkillLevelsChange} className={className} gameServer={gameServer} />
           ) : (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 dark:border-slate-700 dark:bg-slate-900">
               <p className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Catálogo sem dados verificados</p>

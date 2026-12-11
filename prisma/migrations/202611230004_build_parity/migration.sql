@@ -1,0 +1,16 @@
+CREATE TYPE "BuildOrigin" AS ENUM ('GAME', 'TEAM', 'COMMUNITY');
+
+ALTER TABLE "GameClass"
+  ADD COLUMN "displayName" TEXT,
+  ADD COLUMN "description" TEXT,
+  ADD COLUMN "mainStats" TEXT[] NOT NULL DEFAULT '{}',
+  ADD COLUMN "mainAbilities" TEXT[] NOT NULL DEFAULT '{}',
+  ADD COLUMN "difficulty" INTEGER NOT NULL DEFAULT 2,
+  ADD COLUMN "artUrl" TEXT;
+
+ALTER TABLE "Build"
+  ADD COLUMN "origin" "BuildOrigin" NOT NULL DEFAULT 'COMMUNITY',
+  ADD COLUMN "jobName" TEXT,
+  ADD COLUMN "levelMarks" INTEGER[] NOT NULL DEFAULT '{}',
+  ADD COLUMN "difficulty" INTEGER NOT NULL DEFAULT 2,
+  ADD COLUMN "sets" JSONB NOT NULL DEFAULT '[]';

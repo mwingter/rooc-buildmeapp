@@ -39,10 +39,12 @@ export function SkillTreeEditor({
   value,
   onChange,
   className,
+  gameServer,
 }: {
   value: Record<string, number>;
   onChange: (skills: Record<string, number>) => void;
   className: string;
+  gameServer: "AMERICAS" | "ASIA";
 }) {
   const [catalog, setCatalog] = useState<SkillCatalog | null>(null);
   const [levels, setLevels] = useState(value);
@@ -126,17 +128,20 @@ export function SkillTreeEditor({
       <header className="border-b border-white/10 bg-gradient-to-r from-[#182d52] via-[#174a72] to-[#1d7890] p-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-cyan-200">Simulador de habilidades</p>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-cyan-200">Livro de habilidades</p>
             <h3 className="mt-1 text-xl font-black">{className} · árvore de skills</h3>
-            <p className="mt-1 text-xs text-blue-100">Dados do catálogo ROOCDB com o nível de verificação indicado por evolução.</p>
+            <p className="mt-1 text-xs text-blue-100">Distribua níveis por evolução; os dados sem confirmação aparecem sinalizados.</p>
           </div>
           <div className="flex items-center gap-2">
             <input className="h-9 w-44 rounded-lg border border-white/20 bg-black/20 px-3 text-sm text-white outline-none placeholder:text-blue-100 focus:border-cyan-300" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar skill" aria-label="Buscar skill" />
-            <span className="rounded-lg bg-black/20 px-3 py-2 text-xs font-black">{pointsUsed}{totalCap > 0 ? ` / ${totalCap}` : ""} pts</span>
+            <div className="rounded-lg bg-black/20 px-3 py-2 text-right" aria-live="polite">
+              <span className="block text-xs font-black">{pointsUsed} pts</span>
+              <span className="block text-[9px] text-blue-100/70">investidos</span>
+            </div>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-          <span className="rounded-full bg-amber-300/15 px-2.5 py-1 font-bold text-amber-100">Dados da fonte; servidor América não confirmado</span>
+          <span className="rounded-full bg-amber-300/15 px-2.5 py-1 font-bold text-amber-100">Dados da fonte; servidor {gameServer === "AMERICAS" ? "Américas" : "Ásia"} não confirmado</span>
           <span className="rounded-full bg-white/10 px-2.5 py-1">Pré-requisitos e efeitos não exibidos sem verificação</span>
         </div>
       </header>
@@ -147,11 +152,28 @@ export function SkillTreeEditor({
           {catalog.evolutions.map((evolution) => {
             const visible = filtered(evolution.skills);
             const tierUsed = evolution.skills.reduce((total, skill) => total + (levels[skill.id] ?? 0), 0);
+            const tierRemaining = evolution.skillPointCap === null
+              ? null
+              : Math.max(0, evolution.skillPointCap - tierUsed);
+            const tierProgress = evolution.skillPointCap === null
+              ? 0
+              : Math.min(100, (tierUsed / Math.max(1, evolution.skillPointCap)) * 100);
             return (
               <section key={evolution.id} aria-labelledby={`skill-tier-${evolution.id}`}>
                 <div className="mb-3 flex items-center gap-3">
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-cyan-400 text-xs font-black text-slate-950">{tierNames[evolution.tier].startsWith("1") ? 1 : tierNames[evolution.tier].startsWith("2") ? 2 : 3}</span>
-                  <div><h4 id={`skill-tier-${evolution.id}`} className="text-sm font-black uppercase tracking-wider text-cyan-100">{tierNames[evolution.tier]} · {evolution.name}</h4><p className="text-[10px] text-blue-100/70">{evolution.verificationStatus === "SOURCE_REPORTED" ? "Dados listados pela fonte" : "Verificação pendente"}{evolution.skillPointCap !== null ? ` · ${tierUsed}/${evolution.skillPointCap} pontos` : ""}</p></div>
+                  <div className="min-w-0 flex-1">
+                    <h4 id={`skill-tier-${evolution.id}`} className="text-sm font-black uppercase tracking-wider text-cyan-100">{tierNames[evolution.tier]} · {evolution.name}</h4>
+                    <p className="text-[10px] text-blue-100/70">
+                      {evolution.verificationStatus === "SOURCE_REPORTED" ? "Dados listados pela fonte" : "Verificação pendente"}
+                      {evolution.skillPointCap !== null && ` · ${tierUsed}/${evolution.skillPointCap} pts investidos · ${tierRemaining} dentro do limite reportado`}
+                    </p>
+                    {evolution.skillPointCap !== null && (
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/40" aria-label={`${tierUsed} de ${evolution.skillPointCap} pontos alocados`}>
+                        <div className="h-full rounded-full bg-cyan-300 transition-[width]" style={{ width: `${tierProgress}%` }} />
+                      </div>
+                    )}
+                  </div>
                   <div className="h-px flex-1 bg-gradient-to-r from-cyan-400/60 to-transparent" />
                 </div>
                 {visible.length === 0 ? (
@@ -202,7 +224,12 @@ export function SkillTreeEditor({
           <p className="mt-5 border-t border-white/10 pt-4 text-[10px] leading-4 text-blue-100/60">Ícones indisponíveis são marcados como pendentes. Não usamos imagens extraídas do cliente ou sem autorização.</p>
         </aside>
       </div>
-      <footer className="border-t border-white/10 bg-black/20 px-4 py-3 text-xs text-blue-100/80">Pontos investidos: {pointsUsed}{totalCap > 0 ? ` de ${totalCap}` : ""}. A árvore permanece não validada enquanto requisitos e dados do servidor não forem confirmados.</footer>
+      <footer className="border-t border-white/10 bg-black/20 px-4 py-3 text-xs text-blue-100/80">
+        {totalCap > 0
+          ? `${pointsUsed} pontos investidos · limite somado por evolução: ${totalCap} (referência reportada, não orçamento oficial de personagem).`
+          : `${pointsUsed} pontos investidos · limite de pontos ainda não informado para esta classe.`}
+        {" "}A configuração permanece não validada enquanto requisitos e dados do servidor não forem confirmados.
+      </footer>
     </div>
   );
 }

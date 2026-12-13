@@ -42,6 +42,12 @@ enum BuildValidationStatus {
   INVALID
 }
 
+enum BuildOrigin {
+  GAME
+  TEAM
+  COMMUNITY
+}
+
 enum BuildStatus {
   DRAFT
   PUBLISHED
@@ -219,18 +225,23 @@ model Build {
   baseLevel            Int                   @default(1)
   jobLevel             Int                   @default(1)
   validationStatus     BuildValidationStatus @default(UNVALIDATED)
-  status               BuildStatus           @default(PUBLISHED)
-  gameVersionId        String?
-  gameVersion          GameVersion?          @relation(fields: [gameVersionId], references: [id], onDelete: SetNull)
-  content              BuildContent[]
-  patchVersion         String
-  visibility           BuildVisibility       @default(PUBLIC)
-  official             Boolean               @default(false)
-  attributes           Json
-  skills               Json
-  equipment            Json
-  cards                Json
-  runes                Json
+    status               BuildStatus           @default(PUBLISHED)
+    origin               BuildOrigin           @default(COMMUNITY)
+    jobName              String?
+    levelMarks           Int[]                 @default([])
+    difficulty           Int                   @default(2)
+    gameVersionId        String?
+    gameVersion          GameVersion?           @relation(fields: [gameVersionId], references: [id], onDelete: SetNull)
+    content              BuildContent[]
+    patchVersion         String
+    visibility           BuildVisibility       @default(PUBLIC)
+    official             Boolean               @default(false)
+    attributes           Json
+    skills               Json
+    equipment            Json
+    cards                Json
+    sets                 Json                  @default("[]")
+    runes                Json
   astrocore            Json
   mechanics            Json
   likes                Like[]
@@ -339,13 +350,19 @@ model AuditLog {
 }
 
 model GameClass {
-  id                 String                 @id @default(cuid())
-  name               String                 @unique
-  slug               String                 @unique
+  id                 String   @id @default(cuid())
+  name               String   @unique
+  displayName        String?
+  slug               String   @unique
   specializations    String[]
+  description        String?  @db.Text
+  mainStats          String[] @default([])
+  mainAbilities      String[] @default([])
+  difficulty         Int      @default(2)
+  artUrl             String?
   iconUrl            String?
   license            String?
-  gameServer         GameServer             @default(AMERICAS)
+  gameServer         GameServer @default(AMERICAS)
   sourceUrl          String?
   verificationStatus DataVerificationStatus @default(PENDING)
   evolutions         GameClassEvolution[]
